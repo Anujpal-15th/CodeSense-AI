@@ -3,6 +3,7 @@ import ValueRenderer from './ValueRenderer'
 import { useStepChanges } from './useStepChanges'
 import { didExitingFrameGoDeeper, isRecursiveMethod } from './recursionAnalysis'
 import { frameQualifier } from './nodeShape'
+import { substituteKnownValues } from './lineCalculation'
 
 // Selects tracedSource - not workspaceStore's executedSource - deliberately.
 // tracedSource is frozen at the moment the trace arrived, so this narration
@@ -80,6 +81,12 @@ function buildNarration(step, frame, code, wentDeeper) {
     const sourceLine = code?.split('\n')[frame.lineNumber - 1]?.trim()
     return {
       text: sourceLine ? `Executing line ${frame.lineNumber}: ${sourceLine}` : `Executing line ${frame.lineNumber}`,
+      // Real captured values substituted into the line's own text - e.g.
+      // "nums[i] > currentSum + nums[i]" -> "2 > 3 + 2" - so a condition or
+      // arithmetic line reads as an actual calculation. null when nothing on
+      // the line was resolvable (a method call, a Map lookup - the tracer
+      // never sees intermediate values from those).
+      calculation: sourceLine ? substituteKnownValues(sourceLine, frame) : null,
     }
   }
 
@@ -129,6 +136,11 @@ function ExecutionNarrative() {
       </h2>
       <div className="space-y-3">
         <p className="font-mono text-sm text-ink">{narration?.text}</p>
+        {narration?.calculation && (
+          <p className="font-mono text-xs text-ink-soft">
+            <span className="text-ink-soft/70">Calculation:</span> {narration.calculation}
+          </p>
+        )}
         {changeSummary.length > 0 && (
           <p className="font-mono text-xs text-ink-soft">
             <span className="text-ink-soft/70">Since last step:</span> {changeSummary.join(', ')}
