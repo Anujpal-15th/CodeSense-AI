@@ -305,9 +305,10 @@ class JavaTracer {
         }
 
         List<VariableSnapshot> vars = new ArrayList<>();
+        // All of the frame's variables in one JDI round trip.
+        Map<LocalVariable, Value> values = visible.isEmpty() ? Map.of() : frame.getValues(visible);
         for (LocalVariable lv : visible) {
-            Value value = frame.getValue(lv);
-            vars.add(new VariableSnapshot(lv.name(), lv.typeName(), converter.convert(value)));
+            vars.add(new VariableSnapshot(lv.name(), lv.typeName(), converter.convert(values.get(lv))));
         }
 
         ObjectReference thisObject = frame.thisObject();

@@ -5,12 +5,14 @@ import com.sun.jdi.ArrayType;
 import com.sun.jdi.Field;
 import com.sun.jdi.ObjectReference;
 import com.sun.jdi.PrimitiveValue;
+import com.sun.jdi.ReferenceType;
 import com.sun.jdi.StringReference;
 import com.sun.jdi.Value;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -128,9 +130,11 @@ class TraceValueConverter {
                 .toList();
         int limit = Math.min(instanceFields.size(), limits.maxObjectFields());
         List<VariableSnapshot> fields = new ArrayList<>();
+        // One JDI round trip for all fields instead of one per field.
+        Map<Field, Value> fieldValues = limit == 0 ? Map.of() : or.getValues(instanceFields.subList(0, limit));
         for (int i = 0; i < limit; i++) {
             Field field = instanceFields.get(i);
-            Value fieldValue = or.getValue(field);
+            Value fieldValue = fieldValues.get(field);
             // Same concrete type as the container -> a chain/tree edge (next,
             // left, right, ...), draws from chainLength instead of depth. A
             // different type is genuine nesting and still draws from depth.
@@ -210,12 +214,12 @@ class TraceValueConverter {
                 if (out.size() >= limits.maxArrayElements()) {
                     return size;
                 }
-                Value key = readField(nodeRef, "key");
-                Value val = readField(nodeRef, "value");
+                // key, value and next in one JDI round trip instead of three.
+                Value[] kvn = readFields(nodeRef, "key", "value", "next");
                 out.add(new TraceValue.MapSummary.Entry(
-                        convert(key, depth + 1, chainLength, inProgress),
-                        convert(val, depth + 1, chainLength, inProgress)));
-                node = readField(nodeRef, "next");
+                        convert(kvn[0], depth + 1, chainLength, inProgress),
+                        convert(kvn[1], depth + 1, chainLength, inProgress)));
+                node = kvn[2];
             }
         }
         return size;
@@ -313,6 +317,25 @@ class TraceValueConverter {
     // ------------------------------------------------------------------
     // Field-read helpers
     // ------------------------------------------------------------------
+
+    /** Several fields in one JDI round trip; a missing field reads as null. */
+    private Value[] readFields(ObjectReference or, String... fieldNames) {
+        ReferenceType type = or.referenceType();
+        List<Field> found = new ArrayList<>(fieldNames.length);
+        Field[] byIndex = new Field[fieldNames.length];
+        for (int i = 0; i < fieldNames.length; i++) {
+            byIndex[i] = type.fieldByName(fieldNames[i]);
+            if (byIndex[i] != null) {
+                found.add(byIndex[i]);
+            }
+        }
+        Map<Field, Value> values = found.isEmpty() ? Map.of() : or.getValues(found);
+        Value[] out = new Value[fieldNames.length];
+        for (int i = 0; i < fieldNames.length; i++) {
+            out[i] = byIndex[i] == null ? null : values.get(byIndex[i]);
+        }
+        return out;
+    }
 
     private Value readField(ObjectReference or, String fieldName) {
         Field field = or.referenceType().fieldByName(fieldName);
