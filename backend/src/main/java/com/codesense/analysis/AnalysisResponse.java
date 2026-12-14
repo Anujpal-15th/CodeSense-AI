@@ -44,9 +44,10 @@ public record AnalysisResponse(
                 analysis.getOverallScore(),
                 analysis.getCodeQuality(),
                 analysis.getMaintainability(),
-                analysis.getBugs(),
-                analysis.getEdgeCases(),
-                analysis.getLearningTips(),
+                // Copies: the entity may be saved on another thread meanwhile.
+                new java.util.ArrayList<>(analysis.getBugs()),
+                new java.util.ArrayList<>(analysis.getEdgeCases()),
+                new java.util.ArrayList<>(analysis.getLearningTips()),
                 analysis.getCreatedAt()
         );
     }

@@ -1,5 +1,6 @@
 package com.codesense.analysis;
 
+import com.codesense.config.HistoryWriter;
 import com.codesense.validation.CodeSubmissionValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,7 @@ public class AnalysisService {
     private final PatternEvidenceGuard patternEvidenceGuard;
     private final ComplexityClaimGuard complexityClaimGuard;
     private final CodeSubmissionValidator submissionValidator;
+    private final HistoryWriter historyWriter;
 
     /**
      * @param language "java" or "python"; null/blank defaults to "java" for
@@ -112,10 +114,17 @@ public class AnalysisService {
         analysis.setEdgeCases(result.edgeCases() != null ? result.edgeCases() : List.of());
         analysis.setLearningTips(result.learningTips() != null ? result.learningTips() : List.of());
 
-        long saveStart = System.nanoTime();
-        Analysis saved = analysisRepository.save(analysis);
-        log.info("Analysis timing: llm={}ms save={}ms", llmMillis, (System.nanoTime() - saveStart) / 1_000_000);
-        return AnalysisResponse.from(saved);
+        // Saved after the response is sent (see HistoryWriter): the save was
+        // ~0.3-0.4 s of round trips, and a DB hiccup used to discard an answer
+        // the user had already waited for. The Workspace doesn't use the id or
+        // createdAt of a fresh analysis - History reads them from the database
+        // later - so this response carries them as null.
+        log.info("Analysis timing: llm={}ms", llmMillis);
+        // Build the response first: Hibernate swaps the entity's lists for its
+        // own collections while saving, so it mustn't be read concurrently.
+        AnalysisResponse response = AnalysisResponse.from(analysis);
+        historyWriter.submit("analysis", () -> analysisRepository.save(analysis));
+        return response;
     }
 
     /**
