@@ -11,9 +11,10 @@ import org.springframework.web.client.RestClient;
 public class GithubModelsClientConfig {
 
     @Bean
-    RestClient githubModelsRestClient(@Value("${github-models.token}") String token) {
+    RestClient githubModelsRestClient(@Value("${github-models.token}") String token,
+                                      @Value("${github-models.base-url}") String baseUrl) {
         return RestClient.builder()
-                .baseUrl("https://models.github.ai/inference")
+                .baseUrl(baseUrl)
                 .defaultHeader("Authorization", "Bearer " + token)
                 .requestFactory(LlmRestClientTimeouts.hostedProviderFactory())
                 .build();
