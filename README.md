@@ -2,7 +2,7 @@
 
 A DSA practice platform that visualizes Java and Python code execution step-by-step with AI analysis.
 
-**Live demo:** [codesense-ai-phi.vercel.app](https://codesense-ai-phi.vercel.app)
+**Live demo:** [codesense-dsa.vercel.app](https://codesense-dsa.vercel.app)
 
 [![Deploy](https://github.com/Anujpal-15th/codesense-ai/actions/workflows/deploy.yml/badge.svg)](https://github.com/Anujpal-15th/codesense-ai/actions/workflows/deploy.yml)
 
