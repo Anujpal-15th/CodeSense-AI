@@ -103,6 +103,8 @@ execution:
     # accepts untrusted input without Docker also enforced. Default is
     # local-process only because Docker isn't available in local dev here.
     type: ${EXECUTION_SANDBOX_TYPE:local-process}   # docker | local-process
+    # local-process refuses to start unless this is true (dev only).
+    allow-unsafe-local: ${ALLOW_UNSAFE_LOCAL_SANDBOX:false}
     docker:
       image: ${EXECUTION_SANDBOX_IMAGE:codesense/execution-sandbox:latest}
       memory: ${EXECUTION_SANDBOX_MEMORY:256m}

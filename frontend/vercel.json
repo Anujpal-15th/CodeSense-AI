@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "http://20.40.48.67:8080/api/:path*"
+      "destination": "https://65-2-197-67.sslip.io/api/:path*"
     },
     {
       "source": "/(.*)",

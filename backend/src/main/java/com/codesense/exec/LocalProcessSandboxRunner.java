@@ -43,8 +43,17 @@ class LocalProcessSandboxRunner implements SandboxRunner {
      * doesn't change behavior (still starts, matching the documented "dev has
      * no Docker" tradeoff), just makes a misconfigured deploy impossible to miss.
      */
+    @org.springframework.beans.factory.annotation.Value("${execution.sandbox.allow-unsafe-local:false}")
+    boolean allowUnsafeLocal;
+
     @PostConstruct
     void warnIfUnisolated() {
+        // Fail closed: a deploy that loses EXECUTION_SANDBOX_TYPE must not
+        // silently run untrusted code on the host. Dev opts in explicitly.
+        if (!allowUnsafeLocal) {
+            throw new IllegalStateException("Refusing to start: execution sandbox is local-process (NO isolation). "
+                    + "Set EXECUTION_SANDBOX_TYPE=docker, or ALLOW_UNSAFE_LOCAL_SANDBOX=true for local dev only.");
+        }
         log.warn("Execution sandbox is running in LOCAL-PROCESS mode: NO isolation - no network, memory, CPU, "
                 + "or filesystem restriction on executed code. This must never be active in any environment that "
                 + "accepts untrusted input. Set EXECUTION_SANDBOX_TYPE=docker to enable real isolation.");

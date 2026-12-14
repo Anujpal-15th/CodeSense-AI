@@ -38,6 +38,10 @@ final class DockerRunCommandBuilder {
         command.add(cpus);
         command.add("--pids-limit");
         command.add("128");
+        command.add("--cap-drop=ALL");
+        command.add("--security-opt=no-new-privileges");
+        command.add("--ulimit");
+        command.add("nofile=256:256");
         command.add("--read-only");
         command.add("--tmpfs");
         command.add("/tmp:rw,size=16m,mode=1777");

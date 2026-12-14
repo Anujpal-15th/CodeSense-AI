@@ -27,7 +27,7 @@ jobs:
         run: mvn package -DskipTests
 
   deploy:
-    name: Deploy to Azure VM
+    name: Deploy to AWS EC2
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -45,7 +45,9 @@ jobs:
           # after the pre-launch history rewrite, so the VM's local main diverges
           # from origin and a merge-based pull would fail. reset --hard makes the
           # VM's checkout exactly match origin/main regardless of divergence.
-          script: cd /home/azureuser/codesense-ai && git fetch origin main && git reset --hard origin/main && cd backend && mvn clean package -DskipTests -q && sudo systemctl restart codesense && sleep 25 && curl -f -o /dev/null http://localhost:8080/api/analyses
+          # Rebuilds the sandbox image too, so Dockerfile changes ship. Health
+          # check retries /api/identity for up to ~90s after the restart.
+          script: cd ~/codesense-ai && git fetch origin main && git reset --hard origin/main && cd backend && mvn clean package -DskipTests -q && sudo docker build -q -t codesense/execution-sandbox:latest docker/execution-sandbox && sudo systemctl restart codesense && for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8080/api/identity && exit 0; sleep 3; done; exit 1
 
   deploy-frontend:
     name: Deploy frontend to Vercel
@@ -94,7 +96,7 @@ jobs:
 
       - name: Run analysis regression suite against production
         env:
-          BASE_URL: http://${{ secrets.AZURE_HOST }}:8080
+          BASE_URL: https://65-2-197-67.sslip.io
         run: |
           node regression-suite.mjs --only analysis | tee regression-output.txt
 
