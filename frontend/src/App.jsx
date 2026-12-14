@@ -1,12 +1,20 @@
+import { Suspense, lazy } from 'react'
 import { NavLink, Outlet, Route, Routes } from 'react-router-dom'
-import AnalysisDetailPage from './pages/AnalysisDetailPage'
-import ExecutionHistoryLoaderPage from './pages/ExecutionHistoryLoaderPage'
-import HistoryPage from './pages/HistoryPage'
 import LandingPage from './pages/LandingPage'
-import WorkspacePage from './pages/WorkspacePage'
-import SettingsPage from './pages/SettingsPage'
 import ErrorBoundary from './components/ErrorBoundary'
 import { navLinkClass } from './lib/navLinkClass'
+
+// Landing stays in the main bundle (first paint); the rest load on demand so
+// visitors to the landing page don't download the editor and visualizer.
+const AnalysisDetailPage = lazy(() => import('./pages/AnalysisDetailPage'))
+const ExecutionHistoryLoaderPage = lazy(() => import('./pages/ExecutionHistoryLoaderPage'))
+const HistoryPage = lazy(() => import('./pages/HistoryPage'))
+const WorkspacePage = lazy(() => import('./pages/WorkspacePage'))
+const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+
+function PageLoading() {
+  return <p className="p-6 font-mono text-sm text-ink-soft">Loading…</p>
+}
 
 function AppShell() {
   return (
@@ -17,7 +25,7 @@ function AppShell() {
             <span className="h-2 w-2 rounded-full bg-approve" />
             codesense
           </NavLink>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-2">
             <NavLink to="/analyze" className={navLinkClass}>
               Workspace
             </NavLink>
@@ -32,7 +40,9 @@ function AppShell() {
       </nav>
 
       <main className="min-h-0 flex-1">
-        <Outlet />
+        <Suspense fallback={<PageLoading />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   )
@@ -41,6 +51,7 @@ function AppShell() {
 function App() {
   return (
     <ErrorBoundary>
+      <Suspense fallback={<PageLoading />}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         {/* Workspace is a full-viewport LeetCode-style layout with its own top bar. */}
@@ -52,6 +63,7 @@ function App() {
           <Route path="/history/executions/:id" element={<ExecutionHistoryLoaderPage />} />
         </Route>
       </Routes>
+      </Suspense>
     </ErrorBoundary>
   )
 }

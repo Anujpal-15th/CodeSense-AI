@@ -106,13 +106,13 @@ function WorkspacePage() {
   return (
     <div className="flex h-screen flex-col bg-paper text-ink">
       {/* TOP BAR: logo left · Run + Submit + nav grouped right */}
-      <header className="flex shrink-0 items-center justify-between gap-4 border-b border-line bg-paper-raised px-4 py-2">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line bg-paper-raised px-4 py-2">
         <NavLink to="/" className="flex items-center gap-2 font-mono text-lg font-bold">
           <span className="h-2 w-2 rounded-full bg-approve" />
           codesense
         </NavLink>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -136,7 +136,7 @@ function WorkspacePage() {
             </button>
           </div>
 
-          <nav className="flex items-center gap-1 border-l border-line pl-3">
+          <nav className="flex items-center gap-1 sm:border-l sm:border-line sm:pl-3">
             <NavLink to="/analyze" className={navLinkClass}>
               Workspace
             </NavLink>

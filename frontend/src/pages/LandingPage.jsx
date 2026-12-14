@@ -88,6 +88,9 @@ function LandingPage() {
           <Link to="/history" className="hover:text-ink">
             History
           </Link>
+          <Link to="/settings" className="hover:text-ink">
+            Settings
+          </Link>
         </nav>
         <Link
           to="/analyze"
@@ -120,6 +123,14 @@ function LandingPage() {
             See how it works &darr;
           </a>
         </div>
+        <p className="mt-4 text-sm text-ink-soft">
+          Free to use. Run and step-through work instantly; AI analysis uses your own key (Groq and Gemini
+          have free ones) &mdash;{' '}
+          <Link to="/settings" className="font-semibold text-primary hover:text-primary-hover">
+            add it in Settings
+          </Link>
+          .
+        </p>
 
         <div
           className="mt-12 grid grid-cols-1 overflow-hidden rounded-2xl border border-line bg-paper-raised shadow-[0_1px_2px_rgba(0,0,0,0.04)] md:grid-cols-2"

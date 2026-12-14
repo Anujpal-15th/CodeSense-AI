@@ -19,11 +19,27 @@ let executionRequestSeq = 0
 // "interesting" (the call stack itself just changed shape, regardless of
 // variable values); a plain LINE step only counts when something actually
 // changed or was added transitioning into it.
+// Cached per trace (0 = not computed, 1 = no, 2 = yes): computeStepChanges
+// deep-diffs a step's frames, so re-scanning a 5000-step trace on every
+// "Change" click froze the tab. Each step is now diffed at most once.
+const interestingCache = new WeakMap()
+
 function isInterestingStep(trace, index) {
-  const step = trace.steps[index]
-  if (step.eventType !== 'LINE') return true
-  const changes = computeStepChanges(trace, index)
-  return changes.changed.size > 0 || changes.added.size > 0
+  let flags = interestingCache.get(trace)
+  if (!flags) {
+    flags = new Uint8Array(trace.steps.length)
+    interestingCache.set(trace, flags)
+  }
+  if (flags[index] === 0) {
+    const step = trace.steps[index]
+    let interesting = true
+    if (step.eventType === 'LINE') {
+      const changes = computeStepChanges(trace, index)
+      interesting = changes.changed.size > 0 || changes.added.size > 0
+    }
+    flags[index] = interesting ? 2 : 1
+  }
+  return flags[index] === 2
 }
 
 export const useExecutionStore = create((set, get) => ({

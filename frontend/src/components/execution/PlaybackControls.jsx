@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useExecutionStore } from '../../store/executionStore'
 
 function PlaybackControls() {
@@ -11,6 +12,10 @@ function PlaybackControls() {
   const goToStep = useExecutionStore((state) => state.goToStep)
   const jumpToNextChange = useExecutionStore((state) => state.jumpToNextChange)
   const jumpToPrevChange = useExecutionStore((state) => state.jumpToPrevChange)
+
+  // Playback runs on a store-level interval; stop it when the controls leave
+  // the screen (navigating away), or it keeps advancing steps in the background.
+  useEffect(() => () => useExecutionStore.getState().pause(), [])
 
   if (!trace) return null
 

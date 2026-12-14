@@ -42,7 +42,7 @@ function EditorToolbar({
   const copyLabel =
     copyStatus === 'copied' ? 'Copied! ✓' : copyStatus === 'failed' ? 'Copy failed — copy manually' : 'Copy'
   return (
-    <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-paper-raised px-4 py-2">
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line bg-paper-raised px-4 py-2">
       <select
         value={language}
         onChange={(e) => onLanguageChange?.(e.target.value)}
@@ -53,7 +53,7 @@ function EditorToolbar({
         <option value="python">Python</option>
       </select>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {/* Monaco only has a Java formatter registered (formatJava.js) - no
             Python formatting yet, so the button is Java-only. */}
         <ToolbarButton onClick={onFormat} disabled={language !== 'java'} label="Format" />

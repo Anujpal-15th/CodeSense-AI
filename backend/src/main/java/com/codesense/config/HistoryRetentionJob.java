@@ -14,7 +14,7 @@ import java.time.Instant;
 /**
  * Deletes analyses and runs older than {@code history.retention-days} once a
  * day, so stored traces can't grow until the free Neon tier is full (after
- * which every save would fail). 0 disables it.
+ * which every save would fail). 0 (the default) disables it.
  */
 @Slf4j
 @Component
@@ -23,7 +23,7 @@ class HistoryRetentionJob {
     private final JdbcTemplate jdbc;
     private final int retentionDays;
 
-    HistoryRetentionJob(JdbcTemplate jdbc, @Value("${history.retention-days:90}") int retentionDays) {
+    HistoryRetentionJob(JdbcTemplate jdbc, @Value("${history.retention-days:0}") int retentionDays) {
         this.jdbc = jdbc;
         this.retentionDays = retentionDays;
     }

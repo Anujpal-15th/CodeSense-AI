@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PROVIDERS, clearLlmSettings, loadLlmSettings, saveLlmSettings } from '../lib/llmSettings'
+import { PROVIDERS, clearLlmSettings, loadLlmSettings, saveLlmSettings, testLlmKey } from '../lib/llmSettings'
 
 const inputClass =
   'w-full rounded-lg border border-line bg-paper-raised px-3 py-2 font-mono text-sm text-ink placeholder:text-ink-soft focus:border-primary focus:outline-none'
@@ -11,6 +11,7 @@ export default function SettingsPage() {
   const [model, setModel] = useState(initial.model)
   const [showKey, setShowKey] = useState(false)
   const [status, setStatus] = useState('')
+  const [testing, setTesting] = useState(false)
 
   const current = PROVIDERS.find((p) => p.id === provider) ?? PROVIDERS[0]
 
@@ -22,6 +23,18 @@ export default function SettingsPage() {
     }
     saveLlmSettings({ provider, apiKey, model })
     setStatus('Saved in this browser. Try Submit in the Workspace.')
+  }
+
+  async function handleTest() {
+    if (!apiKey.trim()) {
+      setStatus('Paste an API key first.')
+      return
+    }
+    setTesting(true)
+    setStatus('Testing your key…')
+    const error = await testLlmKey({ provider, apiKey, model })
+    setTesting(false)
+    setStatus(error ? `✗ ${error}` : '✓ Your key works. Click Save to use it.')
   }
 
   function handleClear() {
@@ -117,7 +130,7 @@ export default function SettingsPage() {
             />
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
               className="rounded-lg bg-primary px-4 py-2 font-mono text-sm font-semibold text-white hover:bg-primary-hover"
@@ -126,8 +139,16 @@ export default function SettingsPage() {
             </button>
             <button
               type="button"
+              onClick={handleTest}
+              disabled={testing}
+              className="whitespace-nowrap rounded-lg border border-line px-4 py-2 font-mono text-sm text-ink hover:border-primary disabled:opacity-50"
+            >
+              {testing ? 'Testing…' : 'Test key'}
+            </button>
+            <button
+              type="button"
               onClick={handleClear}
-              className="rounded-lg border border-line px-4 py-2 font-mono text-sm text-ink-soft hover:text-ink"
+              className="whitespace-nowrap rounded-lg border border-line px-4 py-2 font-mono text-sm text-ink-soft hover:text-ink"
             >
               Remove key
             </button>

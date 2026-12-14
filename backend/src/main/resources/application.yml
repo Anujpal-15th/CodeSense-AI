@@ -106,8 +106,9 @@ rate-limit:
     refill-period-seconds: ${RATE_LIMIT_IDENTITIES_REFILL_PERIOD_SECONDS:60}
 
 history:
-  # Analyses and runs older than this are deleted nightly (0 = keep forever).
-  retention-days: ${HISTORY_RETENTION_DAYS:90}
+  # Analyses and runs older than this are deleted nightly. 0 = keep forever
+  # (the default: the owner chose to keep all history).
+  retention-days: ${HISTORY_RETENTION_DAYS:0}
 
 execution:
   # Max sandboxes running at once (~256 MB each). Excess requests wait up to

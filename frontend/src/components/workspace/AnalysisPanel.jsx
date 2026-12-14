@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import ResultCard from '../ResultCard'
 import InlineError from '../InlineError'
 import LoadingRow from '../LoadingRow'
@@ -53,10 +54,34 @@ function WelcomeEmptyState() {
   )
 }
 
+// Every key-related error (missing, rejected, unknown model...) points to
+// Settings, from the client or the backend alike.
+function KeyProblem({ message }) {
+  return (
+    <div className="space-y-3 rounded-lg border border-highlight-ink/30 bg-highlight-ink/5 p-4">
+      <p className="font-mono text-sm font-semibold text-ink">AI analysis needs your own API key</p>
+      <p className="text-sm text-ink-soft">{message}</p>
+      <p className="text-sm text-ink-soft">
+        Groq and Gemini both have free keys. Your code still ran: see the <b>Visualize</b> and <b>Result</b> tabs.
+      </p>
+      <Link
+        to="/settings"
+        className="inline-block rounded-lg bg-primary px-4 py-2 font-mono text-sm font-semibold text-white hover:bg-primary-hover"
+      >
+        Open Settings
+      </Link>
+    </div>
+  )
+}
+
 function AnalysisPanel() {
   const currentAnalysis = useAnalysisStore((state) => state.currentAnalysis)
   const isLoading = useAnalysisStore((state) => state.isLoading)
   const error = useAnalysisStore((state) => state.error)
+
+  if (error && error.includes('Settings')) {
+    return <KeyProblem message={error} />
+  }
 
   if (error) {
     return <InlineError>{error}</InlineError>

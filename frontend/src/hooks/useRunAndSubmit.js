@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { validateSubmission } from '../lib/codeValidation'
+import { NO_KEY_MESSAGE, hasLlmKey } from '../lib/llmSettings'
 import { useAnalysisStore } from '../store/analysisStore'
 import { useExecutionStore } from '../store/executionStore'
 
@@ -65,9 +66,15 @@ export function useRunAndSubmit({ code, language, setActiveTab, setExecutedSourc
     }
     setActiveTab('analysis')
     setPendingAction('submit')
+    // No key: skip the AI call (it can only fail) but still run + visualize,
+    // which need no key; the Analysis panel shows how to add one.
+    const withAi = hasLlmKey()
+    if (!withAi) {
+      useAnalysisStore.setState({ error: NO_KEY_MESSAGE, currentAnalysis: null, isLoading: false })
+    }
     try {
       await Promise.all([
-        analysisSubmit(code, language),
+        withAi ? analysisSubmit(code, language) : null,
         executionSubmit(code, language).then((response) => setExecutedSource(response.executedSourceCode)),
       ])
     } catch {

@@ -139,7 +139,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         String method = request.getMethod();
         String path = request.getRequestURI();
         if ("POST".equalsIgnoreCase(method)) {
-            if ("/api/analyses".equals(path)) {
+            if ("/api/analyses".equals(path) || "/api/llm/test".equals(path)) {
                 return analysesBuckets;
             }
             if ("/api/executions".equals(path)) {
