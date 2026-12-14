@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { getUserId } from '../lib/userId'
 import { API_BASE_URL } from '../lib/apiBase'
+import { llmHeaders } from '../lib/llmSettings'
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -11,6 +12,9 @@ const api = axios.create({
 // there once execution history exists.
 api.interceptors.request.use(async (config) => {
   config.headers['X-User-Id'] = await getUserId()
+  // User's own AI key (Settings page), if set. Execution needs it too: Run
+  // may ask the AI to build an entry point for snippets without main().
+  Object.assign(config.headers, llmHeaders())
   return config
 })
 

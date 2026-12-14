@@ -48,7 +48,10 @@ llm:
   # default here - a fresh deploy, or a deploy that lost its LLM_PROVIDER env
   # var, silently fell back to a dead API. gemini is what production actually
   # runs (see systemd's GEMINI_API_KEY), so it's the safe default now.
-  provider: ${LLM_PROVIDER:gemini}   # anthropic | gemini | ollama | github-models
+  # byok (default): each user sends their own provider/key from the Settings
+  # page; the site itself supplies no AI. The others use a server-side key
+  # (ollama is handy for local dev).
+  provider: ${LLM_PROVIDER:byok}   # byok | anthropic | gemini | ollama | github-models
 
 anthropic:
   api-key: ${ANTHROPIC_API_KEY:}

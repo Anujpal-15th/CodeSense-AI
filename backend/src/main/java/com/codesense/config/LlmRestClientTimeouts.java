@@ -18,10 +18,10 @@ import java.time.Duration;
  * failed genuinely-working Ollama requests. Hosted providers (Anthropic,
  * Gemini) are fast, reliable network calls and should still fail fast.
  */
-final class LlmRestClientTimeouts {
+public final class LlmRestClientTimeouts {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
-    private static final Duration HOSTED_READ_TIMEOUT = Duration.ofSeconds(20);
+    private static final Duration HOSTED_READ_TIMEOUT = Duration.ofSeconds(60);
     private static final Duration LOCAL_READ_TIMEOUT = Duration.ofSeconds(45);
 
     private LlmRestClientTimeouts() {
@@ -32,7 +32,7 @@ final class LlmRestClientTimeouts {
      * since a real connection either succeeds and responds quickly, or won't
      * work at all.
      */
-    static ClientHttpRequestFactory hostedProviderFactory() {
+    public static ClientHttpRequestFactory hostedProviderFactory() {
         return factory(HOSTED_READ_TIMEOUT);
     }
 

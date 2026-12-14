@@ -4,6 +4,7 @@ import ExecutionHistoryLoaderPage from './pages/ExecutionHistoryLoaderPage'
 import HistoryPage from './pages/HistoryPage'
 import LandingPage from './pages/LandingPage'
 import WorkspacePage from './pages/WorkspacePage'
+import SettingsPage from './pages/SettingsPage'
 import ErrorBoundary from './components/ErrorBoundary'
 import { navLinkClass } from './lib/navLinkClass'
 
@@ -22,6 +23,9 @@ function AppShell() {
             </NavLink>
             <NavLink to="/history" className={navLinkClass}>
               History
+            </NavLink>
+            <NavLink to="/settings" className={navLinkClass}>
+              Settings
             </NavLink>
           </div>
         </div>
@@ -43,6 +47,7 @@ function App() {
         <Route path="/analyze" element={<WorkspacePage />} />
         <Route element={<AppShell />}>
           <Route path="/history" element={<HistoryPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="/history/:id" element={<AnalysisDetailPage />} />
           <Route path="/history/executions/:id" element={<ExecutionHistoryLoaderPage />} />
         </Route>

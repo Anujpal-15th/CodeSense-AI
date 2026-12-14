@@ -143,6 +143,9 @@ function WorkspacePage() {
             <NavLink to="/history" className={navLinkClass}>
               History
             </NavLink>
+            <NavLink to="/settings" className={navLinkClass}>
+              Settings
+            </NavLink>
           </nav>
         </div>
       </header>
