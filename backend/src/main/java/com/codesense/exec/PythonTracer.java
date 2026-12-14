@@ -1,6 +1,7 @@
 package com.codesense.exec;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
@@ -20,6 +21,7 @@ import java.nio.charset.StandardCharsets;
  * frontend renders both languages' traces identically with no translation
  * layer.
  */
+@Slf4j
 @Service
 class PythonTracer {
 
@@ -47,14 +49,16 @@ class PythonTracer {
     ExecutionTrace parse(String stdoutJson, String stderrDiagnostics) {
         String body = stdoutJson == null ? "" : stdoutJson.trim();
         if (body.isEmpty() || !body.startsWith("{")) {
-            throw new ExecutionFailedException(
-                    "Python tracer produced no trace." + diagnosticSuffix(stderrDiagnostics));
+            // stderr stays in the server log only - it can contain host paths
+            // and interpreter internals, not something to hand to a client.
+            log.warn("Python tracer produced no trace.{}", diagnosticSuffix(stderrDiagnostics));
+            throw new ExecutionFailedException("The Python run produced no result. Please try again.");
         }
         try {
             return objectMapper.readValue(body, ExecutionTrace.class);
         } catch (IOException e) {
-            throw new ExecutionFailedException(
-                    "Python tracer output was not parseable." + diagnosticSuffix(stderrDiagnostics), e);
+            log.warn("Python tracer output was not parseable.{}", diagnosticSuffix(stderrDiagnostics), e);
+            throw new ExecutionFailedException("The Python run produced an unreadable result. Please try again.", e);
         }
     }
 

@@ -39,7 +39,10 @@ if docker network inspect "$NET_NAME" >/dev/null 2>&1; then
   echo "network '$NET_NAME' already exists - leaving as-is"
 else
   echo "creating bridge network '$NET_NAME' (subnet $SUBNET)"
-  docker network create --driver bridge --subnet "$SUBNET" "$NET_NAME"
+  # enable_icc=false: sandbox containers can't reach each other (each one's
+  # JDWP port listens inside the network).
+  docker network create --driver bridge --subnet "$SUBNET" \
+    -o com.docker.network.bridge.enable_icc=false "$NET_NAME"
 fi
 
 # 2. DOCKER-USER egress-drop rule.
@@ -64,6 +67,18 @@ else
   iptables -I "${RULE[@]}"
 fi
 
+# 3. INPUT-chain rule: DOCKER-USER only filters FORWARDED traffic. Traffic from
+# a container to the HOST itself (e.g. the gateway IP -> backend :8080, SSH)
+# goes through INPUT, so block container-initiated connections there too.
+# Replies to the host's own JDWP attach are ESTABLISHED and still pass.
+HOST_RULE=(INPUT -s "$SUBNET" -m conntrack --ctstate NEW,INVALID -j DROP)
+if iptables -C "${HOST_RULE[@]}" 2>/dev/null; then
+  echo "host-input drop rule already present"
+else
+  echo "installing host-input drop rule for $SUBNET"
+  iptables -I "${HOST_RULE[@]}"
+fi
+
 cat <<EOF
 
 Done. Sandbox network '$NET_NAME' ($SUBNET) is provisioned with egress blocking.
@@ -71,14 +86,14 @@ Done. Sandbox network '$NET_NAME' ($SUBNET) is provisioned with egress blocking.
 VERIFY on this host before trusting isolation:
 
   # (a) egress is blocked (should time out / fail):
-  docker run --rm --network $NET_NAME codesense/execution-sandbox:latest \\
-    --entrypoint sh -c 'wget -T4 -qO- http://1.1.1.1 && echo REACHED || echo BLOCKED'
+  docker run --rm --network $NET_NAME --entrypoint python3 codesense/execution-sandbox:latest \\
+    -c 'import socket; s=socket.socket(); s.settimeout(4); print("REACHED" if s.connect_ex(("1.1.1.1",80))==0 else "BLOCKED")'
 
   # (b) the JDWP port still publishes to host loopback (should be reachable):
   #     launch a container with -p 127.0.0.1:<port>:5005 and confirm the host
   #     can connect to 127.0.0.1:<port> while the container runs.
 
-To make the iptables rule survive reboot, persist it with your distro's
+To make the iptables rules survive reboot, persist it with your distro's
 mechanism (e.g. netfilter-persistent / iptables-save), or re-run this script
 from a systemd unit before the app starts.
 EOF

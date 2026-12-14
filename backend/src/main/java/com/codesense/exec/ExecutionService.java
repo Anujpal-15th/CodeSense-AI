@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +33,9 @@ public class ExecutionService {
     private final ExecutionHistoryRepository executionHistoryRepository;
     private final ObjectMapper objectMapper;
     private final Duration readinessTimeout;
+    // Each run is a sandbox JVM/interpreter (~256 MB); without a cap, a burst
+    // of requests can exhaust the host's memory and take the whole site down.
+    private final Semaphore executionSlots;
 
     public ExecutionService(JavaSourceCompiler compiler,
                              EntryPointDetector entryPointDetector,
@@ -42,7 +47,8 @@ public class ExecutionService {
                              CodeSubmissionValidator submissionValidator,
                              ExecutionHistoryRepository executionHistoryRepository,
                              ObjectMapper objectMapper,
-                             @Value("${execution.sandbox.readiness-timeout-seconds}") long readinessTimeoutSeconds) {
+                             @Value("${execution.sandbox.readiness-timeout-seconds}") long readinessTimeoutSeconds,
+                             @Value("${execution.max-concurrent:3}") int maxConcurrent) {
         this.compiler = compiler;
         this.entryPointDetector = entryPointDetector;
         this.deterministicWrapperGenerator = deterministicWrapperGenerator;
@@ -54,6 +60,7 @@ public class ExecutionService {
         this.executionHistoryRepository = executionHistoryRepository;
         this.objectMapper = objectMapper;
         this.readinessTimeout = Duration.ofSeconds(readinessTimeoutSeconds);
+        this.executionSlots = new Semaphore(maxConcurrent, true);
     }
 
     /**
@@ -75,9 +82,15 @@ public class ExecutionService {
         submissionValidator.validate(sourceCode, lang);
         log.debug("Execution request: language={} userId={}", lang, userId);
 
-        ExecutionResponse response = "python".equals(lang)
-                ? pythonExecutionHandler.execute(sourceCode)
-                : executeJava(sourceCode);
+        ExecutionResponse response;
+        acquireSlot();
+        try {
+            response = "python".equals(lang)
+                    ? pythonExecutionHandler.execute(sourceCode)
+                    : executeJava(sourceCode);
+        } finally {
+            executionSlots.release();
+        }
         persistIfOwned(response, sourceCode, lang, userId);
         return response;
     }
@@ -92,6 +105,17 @@ public class ExecutionService {
      * callers (no X-User-Id) since there's no history list a no-login row could
      * ever appear in.
      */
+    private void acquireSlot() {
+        try {
+            if (!executionSlots.tryAcquire(10, TimeUnit.SECONDS)) {
+                throw new ServerBusyException("The server is busy running other code. Please try again in a few seconds.");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ServerBusyException("Interrupted while waiting for a free execution slot.");
+        }
+    }
+
     private void persistIfOwned(ExecutionResponse response, String sourceCode, String language, String userId) {
         if (userId == null || userId.isBlank()) {
             return;
@@ -220,5 +244,6 @@ public class ExecutionService {
         }
         int newline = message.indexOf('\n');
         return newline >= 0 ? message.substring(0, newline) : message;
+
     }
 }

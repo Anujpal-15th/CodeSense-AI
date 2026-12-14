@@ -1,6 +1,7 @@
 package com.codesense.config;
 
 import com.codesense.analysis.ErrorResponse;
+import com.codesense.identity.UserIdentityService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -64,20 +65,27 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final Bandwidth analysesLimit;
     private final Bandwidth executionsLimit;
     private final Bandwidth historyReadsLimit;
+    private final Bandwidth identitiesLimit;
     private final Cache<String, Bucket> analysesBuckets;
     private final Cache<String, Bucket> executionsBuckets;
     private final Cache<String, Bucket> historyReadsBuckets;
+    private final Cache<String, Bucket> identitiesBuckets;
+    private final UserIdentityService identityService;
 
-    public RateLimitFilter(RateLimitProperties properties, ObjectMapper objectMapper) {
+    public RateLimitFilter(RateLimitProperties properties, ObjectMapper objectMapper,
+                           UserIdentityService identityService) {
+        this.identityService = identityService;
         this.properties = properties;
         this.objectMapper = objectMapper;
         this.trustedProxies = Set.copyOf(properties.trustedProxies());
         this.analysesLimit = toBandwidth(properties.analyses());
         this.executionsLimit = toBandwidth(properties.executions());
         this.historyReadsLimit = toBandwidth(properties.historyReads());
+        this.identitiesLimit = toBandwidth(properties.identities());
         this.analysesBuckets = newBucketCache();
         this.executionsBuckets = newBucketCache();
         this.historyReadsBuckets = newBucketCache();
+        this.identitiesBuckets = newBucketCache();
     }
 
     private static Bandwidth toBandwidth(RateLimitProperties.BucketLimit limit) {
@@ -109,8 +117,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
         Bandwidth limit = selectLimit(buckets);
 
-        String clientIp = resolveClientIp(request);
-        Bucket bucket = buckets.get(clientIp, key -> Bucket.builder().addLimit(limit).build());
+        String clientKey = resolveClientKey(request, buckets);
+        Bucket bucket = buckets.get(clientKey, key -> Bucket.builder().addLimit(limit).build());
 
         ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
         if (probe.isConsumed()) {
@@ -139,6 +147,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             }
         } else if ("GET".equalsIgnoreCase(method) && HISTORY_BY_ID_PATH.matcher(path).matches()) {
             return historyReadsBuckets;
+        } else if ("GET".equalsIgnoreCase(method) && "/api/identity".equals(path)) {
+            return identitiesBuckets;
         }
         return null;
     }
@@ -150,7 +160,27 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if (buckets == executionsBuckets) {
             return executionsLimit;
         }
+        if (buckets == identitiesBuckets) {
+            return identitiesLimit;
+        }
         return historyReadsLimit;
+    }
+
+    /**
+     * Limit per signed user id when the request carries a valid one, else per
+     * IP. Behind Vercel every user shares Vercel's egress IP, so per-IP alone
+     * would put everyone in one bucket. Ids are server-signed (can't be
+     * forged) and minting new ones is itself IP-limited (identities bucket),
+     * and ExecutionService caps concurrent runs globally on top of this.
+     */
+    private String resolveClientKey(HttpServletRequest request, Cache<String, Bucket> buckets) {
+        if (buckets != identitiesBuckets) {
+            String userId = identityService.validateOrNull(request.getHeader("X-User-Id"));
+            if (userId != null) {
+                return "u:" + userId;
+            }
+        }
+        return "ip:" + resolveClientIp(request);
     }
 
     private String resolveClientIp(HttpServletRequest request) {

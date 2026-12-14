@@ -10,7 +10,8 @@ record RateLimitProperties(
         List<String> trustedProxies,
         BucketLimit analyses,
         BucketLimit executions,
-        BucketLimit historyReads
+        BucketLimit historyReads,
+        BucketLimit identities
 ) {
     record BucketLimit(long capacity, long refillTokens, long refillPeriodSeconds) {
     }

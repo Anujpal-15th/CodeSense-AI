@@ -109,8 +109,7 @@ class DockerSandboxRunner implements SandboxRunner {
             DockerSandboxHandle.forceKill(process, containerName);
             log.warn("Docker sandbox did not become ready within {}s.{}", readinessTimeout.toSeconds(), detail);
             throw new ExecutionFailedException(
-                    "Docker sandbox container did not become ready within " + readinessTimeout.toSeconds() + "s."
-                            + detail, e);
+                    "The code sandbox did not start in time. Please try again.", e);
         } catch (ExecutionException e) {
             // pumpOutput completed the future exceptionally: the container's
             // output stream closed before the readiness line appeared, i.e. the
@@ -120,7 +119,7 @@ class DockerSandboxRunner implements SandboxRunner {
             DockerSandboxHandle.forceKill(process, containerName);
             log.warn("Docker sandbox container exited before signaling readiness.{}", detail);
             throw new ExecutionFailedException(
-                    "Docker sandbox container exited before signaling readiness." + detail, e);
+                    "The code sandbox failed to start. Please try again.", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             DockerSandboxHandle.forceKill(process, containerName);

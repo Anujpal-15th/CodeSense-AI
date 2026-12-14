@@ -24,6 +24,7 @@ tracer itself failed, in which case diagnostics go to real stderr.
 
 import io
 import json
+import os
 import sys
 import time
 import traceback
@@ -60,10 +61,25 @@ def main():
     # attributed to earlier steps.
     consumed = [0]
 
-    class _Abort(Exception):
-        """Raised inside the trace hook to unwind user code on step/time caps."""
-        def __init__(self, why):
-            self.why = why
+    def collected_console():
+        console = out_buf.getvalue()
+        stderr_text = err_buf.getvalue()
+        if stderr_text:
+            console = console + stderr_text
+        if len(console.encode("utf-8", "replace")) > max_console:
+            console = console.encode("utf-8", "replace")[:max_console].decode("utf-8", "replace")
+        return console
+
+    def stop(why):
+        """Step/time cap hit: emit the trace and exit NOW. Raising an
+        exception here would let a bare `except:` in user code swallow it
+        and keep running, so the cap must not be catchable."""
+        sys.settrace(None)
+        sys.stdout = real_stdout
+        sys.stderr = sys.__stderr__
+        emit(real_stdout, steps, why, None, collected_console(),
+             why == "TRUNCATED", len(steps), start)
+        os._exit(0)
 
     # ---- value serialization (mirrors TraceValue's JSON union) ----
 
@@ -207,7 +223,7 @@ def main():
         if frame.f_code.co_filename != user_file:
             return None  # never descend into stdlib/tracer frames
         if time.monotonic() - start > timeout_s:
-            raise _Abort("TIMED_OUT")
+            stop("TIMED_OUT")
         if event == "call":
             record(frame, "METHOD_ENTRY", None)
         elif event == "line":
@@ -216,7 +232,7 @@ def main():
             rv = None if arg is None else ser(arg, max_depth, max_elems, frozenset())
             record(frame, "METHOD_EXIT", rv)
         if len(steps) >= max_steps:
-            raise _Abort("TRUNCATED")
+            stop("TRUNCATED")
         return tracer
 
     # ---- compile & run ----
@@ -245,9 +261,6 @@ def main():
     sys.settrace(tracer)
     try:
         exec(code, user_globals)
-    except _Abort as a:
-        outcome = a.why
-        truncated = a.why == "TRUNCATED"
     except BaseException as e:  # noqa: BLE001 - user code may raise anything
         outcome = "EXCEPTION"
         # extract_tb is outermost-first; Java stack traces (and the UI) read
@@ -266,13 +279,7 @@ def main():
         sys.stdout = real_stdout
         sys.stderr = sys.__stderr__
 
-    console = out_buf.getvalue()
-    stderr_text = err_buf.getvalue()
-    if stderr_text:
-        console = console + stderr_text
-    if len(console.encode("utf-8", "replace")) > max_console:
-        console = console.encode("utf-8", "replace")[:max_console].decode("utf-8", "replace")
-
+    console = collected_console()
     emit(real_stdout, steps, outcome, exception_info, console, truncated,
          len(steps), start)
 
