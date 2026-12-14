@@ -2,13 +2,17 @@ package com.codesense.exec;
 
 import com.codesense.validation.CodeSubmissionValidator;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.time.Instant;
 import java.util.List;
@@ -36,6 +40,18 @@ public class ExecutionService {
     // Each run is a sandbox JVM/interpreter (~256 MB); without a cap, a burst
     // of requests can exhaust the host's memory and take the whole site down.
     private final Semaphore executionSlots;
+    // Saving history is a database round trip (the DB is in another region),
+    // so it runs here after the response is sent instead of delaying every
+    // run. One writer thread keeps saves in order; if 200 are already queued
+    // (DB outage) new ones are dropped with a warning, never blocking a run.
+    private final ExecutorService historyWriter = new ThreadPoolExecutor(
+            1, 1, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(200),
+            r -> {
+                Thread t = new Thread(r, "execution-history-writer");
+                t.setDaemon(true);
+                return t;
+            },
+            (r, pool) -> log.warn("Execution history queue full - dropping one history save"));
 
     public ExecutionService(JavaSourceCompiler compiler,
                              EntryPointDetector entryPointDetector,
@@ -91,7 +107,7 @@ public class ExecutionService {
         } finally {
             executionSlots.release();
         }
-        persistIfOwned(response, sourceCode, lang, userId);
+        historyWriter.execute(() -> persistIfOwned(response, sourceCode, lang, userId));
         return response;
     }
 
@@ -114,6 +130,13 @@ public class ExecutionService {
             Thread.currentThread().interrupt();
             throw new ServerBusyException("Interrupted while waiting for a free execution slot.");
         }
+    }
+
+    /** Lets queued history saves finish on shutdown/redeploy (bounded wait). */
+    @PreDestroy
+    void flushHistoryWriter() throws InterruptedException {
+        historyWriter.shutdown();
+        historyWriter.awaitTermination(10, TimeUnit.SECONDS);
     }
 
     private void persistIfOwned(ExecutionResponse response, String sourceCode, String language, String userId) {
