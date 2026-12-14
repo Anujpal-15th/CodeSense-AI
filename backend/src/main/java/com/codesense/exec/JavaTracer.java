@@ -98,7 +98,25 @@ class JavaTracer {
         );
     }
 
+    /**
+     * The debuggee can disconnect at ANY JDI call (it exited, crashed, or its
+     * container was killed), not just on resume - one such race during
+     * armClassScopedRequests surfaced as a raw 500. Handled once here: with
+     * steps captured, the trace so far is the result; with none, the run never
+     * really started, so report a retryable failure instead.
+     */
     private void runEventLoop(VirtualMachine vm, SandboxHandle handle, TraceSession session, long deadline) {
+        try {
+            runEventLoopUnguarded(vm, handle, session, deadline);
+        } catch (VMDisconnectedException e) {
+            if (session.steps.isEmpty()) {
+                throw new ExecutionFailedException("The program stopped before it could be traced. Please try again.", e);
+            }
+            log.info("Debuggee disconnected after {} steps; returning the trace captured so far", session.steps.size());
+        }
+    }
+
+    private void runEventLoopUnguarded(VirtualMachine vm, SandboxHandle handle, TraceSession session, long deadline) {
         EventQueue queue = vm.eventQueue();
         while (true) {
             long remaining = deadline - System.currentTimeMillis();
