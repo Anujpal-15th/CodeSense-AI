@@ -77,7 +77,7 @@ class ByokLlmClient implements LlmClient {
         Settings s = readSettings();
         GithubModelsChatRequest body = new GithubModelsChatRequest(s.model(), List.of(
                 new GithubModelsMessage("system", systemPrompt),
-                new GithubModelsMessage("user", userMessage)));
+                new GithubModelsMessage("user", userMessage)), reasoningEffortFor(s));
         try {
             return LlmClientSupport.callAndExtractText(s.provider().label(),
                     () -> clients.get(s.providerId()).post().uri("/chat/completions")
@@ -100,7 +100,16 @@ class ByokLlmClient implements LlmClient {
         }
     }
 
-    private record Settings(String providerId, Provider provider, String key, String model) {
+    /**
+     * Groq's gpt-oss models think at "medium" effort by default; "low" answers
+     * a code analysis noticeably faster. Only sent where it's known to be
+     * accepted - other providers/models reject or ignore the parameter.
+     */
+    static String reasoningEffortFor(Settings s) {
+        return "groq".equals(s.providerId()) && s.model().startsWith("openai/gpt-oss") ? "low" : null;
+    }
+
+    record Settings(String providerId, Provider provider, String key, String model) {
     }
 
     private static Settings readSettings() {
