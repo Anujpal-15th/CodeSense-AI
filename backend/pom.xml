@@ -15,7 +15,7 @@
     <artifactId>codesense-ai-backend</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>codesense-ai-backend</name>
-    <description>CodeSense AI backend</description>
+    <description>CodeSense backend</description>
 
     <properties>
         <java.version>17</java.version>

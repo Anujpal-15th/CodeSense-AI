@@ -76,7 +76,7 @@ function LandingPage() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6 sm:px-10">
         <Link to="/" className="flex items-center gap-2 font-mono text-lg font-bold">
           <span className="h-2 w-2 rounded-full bg-approve" />
-          codesense <span className="font-normal text-ink-soft">.ai</span>
+          codesense
         </Link>
         <nav className="hidden items-center gap-8 text-sm text-ink-soft sm:flex">
           <a href="#how-it-works" className="hover:text-ink">
@@ -239,7 +239,7 @@ function LandingPage() {
       </section>
 
       <footer className="mx-auto flex max-w-6xl items-center justify-between border-t border-line px-6 py-6 text-sm text-ink-soft sm:px-10">
-        <span className="font-mono">codesense.ai</span>
+        <span className="font-mono">codesense</span>
         <span>Built for interview prep, not production code.</span>
       </footer>
     </div>

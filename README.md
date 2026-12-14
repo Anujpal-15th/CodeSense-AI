@@ -1,4 +1,4 @@
-# CodeSense AI
+# CodeSense
 
 A DSA practice platform that visualizes Java and Python code execution step-by-step with AI analysis.
 
@@ -8,7 +8,7 @@ A DSA practice platform that visualizes Java and Python code execution step-by-s
 
 ## What it does
 
-Paste a Java or Python function and CodeSense AI does two things in parallel:
+Paste a Java or Python function and CodeSense does two things in parallel:
 
 - **Analyzes it** — names the underlying algorithmic pattern, estimates time and space complexity in Big-O notation, and gives a straight verdict on whether the approach is optimal, plus style/readability feedback and suggestions.
 - **Runs it** — actually compiles and executes the code in a sandboxed environment, capturing a real step-by-step execution trace (variables, call stack, console output) that you can scrub through line by line in a Monaco-based visualizer.

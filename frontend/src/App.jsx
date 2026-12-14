@@ -15,7 +15,7 @@ function AppShell() {
         <div className="mx-auto flex max-w-[1800px] items-center justify-between">
           <NavLink to="/" className="flex items-center gap-2 font-mono text-lg font-bold">
             <span className="h-2 w-2 rounded-full bg-approve" />
-            codesense <span className="font-normal text-ink-soft">.ai</span>
+            codesense
           </NavLink>
           <div className="flex items-center gap-2">
             <NavLink to="/analyze" className={navLinkClass}>

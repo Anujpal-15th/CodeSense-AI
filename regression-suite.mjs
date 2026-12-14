@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CodeSense AI regression suite - hits the REAL running backend
+ * CodeSense regression suite - hits the REAL running backend
  * (Analysis + Execution flows) with a fixed set of cases drawn from this
  * project's actual bug history, and prints a pass/fail report.
  *

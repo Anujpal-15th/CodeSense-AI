@@ -1,6 +1,6 @@
-# CodeSense AI — Frontend
+# CodeSense — Frontend
 
-React + Vite client for CodeSense AI.
+React + Vite client for CodeSense.
 
 ## Stack
 - React 19, Vite

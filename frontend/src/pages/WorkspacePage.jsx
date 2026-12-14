@@ -109,7 +109,7 @@ function WorkspacePage() {
       <header className="flex shrink-0 items-center justify-between gap-4 border-b border-line bg-paper-raised px-4 py-2">
         <NavLink to="/" className="flex items-center gap-2 font-mono text-lg font-bold">
           <span className="h-2 w-2 rounded-full bg-approve" />
-          codesense <span className="font-normal text-ink-soft">.ai</span>
+          codesense
         </NavLink>
 
         <div className="flex items-center gap-4">
