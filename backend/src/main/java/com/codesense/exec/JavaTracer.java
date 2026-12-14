@@ -59,6 +59,18 @@ class JavaTracer {
     private final TraceLimits limits;
     private final TraceValueConverter converter;
 
+    /**
+     * The user's own code: not the JDK, and not the JVM-generated lambda proxy
+     * classes ({@code Main$$Lambda$1}) - those match the {@code Main*} filter
+     * but have no source lines. (The lambda's real body, {@code lambda$main$0},
+     * is a method of the user's class and is still traced.)
+     */
+    static boolean isUserCode(String className) {
+        return !className.contains("$$Lambda")
+                && EXCLUDED_CLASS_PATTERNS.stream()
+                        .noneMatch(p -> className.startsWith(p.substring(0, p.length() - 1)));
+    }
+
     JavaTracer(TraceLimits limits) {
         this.limits = limits;
         this.converter = new TraceValueConverter(limits);
@@ -155,7 +167,8 @@ class JavaTracer {
         for (Event event : eventSet) {
             if (event instanceof ClassPrepareEvent cpe) {
                 armClassScopedRequests(vm, cpe, session);
-            } else if (isTraceableStepEvent(event)) {
+            } else if (isTraceableStepEvent(event)
+                    && isUserCode(((LocatableEvent) event).location().declaringType().name())) {
                 LocatableEvent le = (LocatableEvent) event;
                 TraceStep step = captureStep(session.steps.size(), le, handle, eventTypeOf(event));
                 session.consoleOutput.append(step.consoleOutputDelta());
@@ -275,6 +288,14 @@ class JavaTracer {
         String className = loc.declaringType().name();
         String methodName = loc.method().name();
         int lineNumber = loc.lineNumber();
+
+        // JDK frames (e.g. HashMap.computeIfAbsent calling the user's lambda)
+        // stay in the call stack by name only. Serializing their `this` - JDK
+        // internals like the lambda metafactory - took ~100 ms and ~30 KB per
+        // step for any code using collections and lambdas.
+        if (!isUserCode(className)) {
+            return new StackFrameSnapshot(className, methodName, lineNumber, List.of(), null);
+        }
 
         List<LocalVariable> visible;
         try {

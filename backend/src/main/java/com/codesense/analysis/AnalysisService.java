@@ -53,7 +53,9 @@ public class AnalysisService {
         String llmInput = customDataStructureDetector.looksLikeCustomDataStructure(codeSnippet)
                 ? codeSnippet + CUSTOM_DATA_STRUCTURE_HINT
                 : codeSnippet;
+        long llmStart = System.nanoTime();
         AnalysisResult result = llmClient.analyze(llmInput);
+        long llmMillis = (System.nanoTime() - llmStart) / 1_000_000;
 
         long guardStart = System.nanoTime();
         boolean patternSupported = patternEvidenceGuard.isSupported(codeSnippet, result.pattern(), lang);
@@ -110,7 +112,9 @@ public class AnalysisService {
         analysis.setEdgeCases(result.edgeCases() != null ? result.edgeCases() : List.of());
         analysis.setLearningTips(result.learningTips() != null ? result.learningTips() : List.of());
 
+        long saveStart = System.nanoTime();
         Analysis saved = analysisRepository.save(analysis);
+        log.info("Analysis timing: llm={}ms save={}ms", llmMillis, (System.nanoTime() - saveStart) / 1_000_000);
         return AnalysisResponse.from(saved);
     }
 

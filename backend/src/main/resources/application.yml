@@ -7,6 +7,10 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      data-source-properties:
+        # Lets the driver send a JDBC batch as one multi-row INSERT.
+        reWriteBatchedInserts: true
 
   jpa:
     # Schema changes go through Flyway migrations (src/main/resources/db/migration);
@@ -14,6 +18,12 @@ spring:
     hibernate:
       ddl-auto: ${HIBERNATE_DDL_AUTO:validate}
     show-sql: ${JPA_SHOW_SQL:false}
+    # Batch the per-row inserts of an analysis's bugs/edge cases/tips: each
+    # was its own round trip to the (remote) database.
+    properties:
+      hibernate:
+        jdbc.batch_size: 50
+        order_inserts: true
 
   flyway:
     # Existing databases (schema built by the old ddl-auto=update) are marked as
